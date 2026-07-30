@@ -2640,6 +2640,8 @@ err_detach_devs:
 	return ret;
 }
 
+static void of_depopulate_i3c_bus(struct i3c_master_controller *master);
+
 static void i3c_master_bus_cleanup(struct i3c_master_controller *master)
 {
 	int ret;
@@ -2674,6 +2676,7 @@ static void i3c_master_bus_cleanup(struct i3c_master_controller *master)
 	i3c_master_rpm_put(master);
 
 detach:
+	of_depopulate_i3c_bus(master);
 	i3c_master_detach_free_devs(master);
 }
 
@@ -3039,8 +3042,18 @@ static int of_populate_i3c_bus(struct i3c_master_controller *master)
 		ret = of_i3c_master_add_dev(master, node);
 		if (ret) {
 			of_node_put(node);
+			of_depopulate_i3c_bus(master);
 			return ret;
 		}
+
+		/*
+		 * Claim the node so the legacy I2C adapter's generic
+		 * of_i2c_register_devices() walk (triggered because it
+		 * shares this same of_node) does not also try to parse
+		 * it: I3C core already fully accounts for every child
+		 * here, whether it ends up I3C or legacy-I2C boardinfo.
+		 */
+		of_node_set_flag(node, OF_POPULATED);
 	}
 
 	/*
@@ -3055,6 +3068,24 @@ static int of_populate_i3c_bus(struct i3c_master_controller *master)
 		master->bus.scl_rate.i3c = val;
 
 	return 0;
+}
+
+/*
+ * Counterpart to of_populate_i3c_bus(): drop the OF_POPULATED claim on
+ * every bus child so a later re-probe of this master, or the legacy I2C
+ * adapter's of_i2c_register_devices() walk on a different master sharing
+ * the same of_node, does not find these nodes permanently locked out.
+ */
+static void of_depopulate_i3c_bus(struct i3c_master_controller *master)
+{
+	struct device_node *i3cbus_np = master->dev.of_node;
+	struct device_node *node;
+
+	if (!i3cbus_np)
+		return;
+
+	for_each_available_child_of_node(i3cbus_np, node)
+		of_node_clear_flag(node, OF_POPULATED);
 }
 
 static int i3c_master_i2c_adapter_xfer(struct i2c_adapter *adap,
