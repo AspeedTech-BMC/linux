@@ -127,12 +127,15 @@ static ssize_t mbox_write(struct file *fp, const char *buf, size_t nbytes, loff_
 static __poll_t mbox_poll(struct file *fp, struct poll_table_struct *wait)
 {
 	struct ast_mbox_info *info = container_of(fp->private_data, struct ast_mbox_info, mdev);
+	unsigned long flags;
 	__poll_t mask = 0;
 
 	poll_wait(fp, &info->rx_wait, wait);
 
+	spin_lock_irqsave(&info->rx_msg_lock, flags);
 	if (info->rx_buffer)
-		mask |= POLLIN | POLLRDNORM;
+		mask |= EPOLLIN | EPOLLRDNORM;
+	spin_unlock_irqrestore(&info->rx_msg_lock, flags);
 
 	return mask;
 }
