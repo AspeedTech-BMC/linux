@@ -2016,7 +2016,8 @@ static int ast2600_i2c_setup_dma_tx(u32 cmd, struct ast2600_i2c_bus *i2c_bus)
 		cmd |= AST2600_I2CM_PKT_ADDR(msg->addr);
 
 	if (xfer_len) {
-		memcpy(i2c_bus->controller_dma_buf, msg->buf, xfer_len);
+		memcpy(i2c_bus->controller_dma_buf,
+		       msg->buf + i2c_bus->controller_xfer_cnt, xfer_len);
 		cmd |= AST2600_I2CM_TX_DMA_EN | AST2600_I2CM_TX_CMD;
 		writel(AST2600_I2CM_SET_TX_DMA_LEN(xfer_len - 1),
 		       i2c_bus->reg_base + AST2600_I2CM_DMA_LEN);
