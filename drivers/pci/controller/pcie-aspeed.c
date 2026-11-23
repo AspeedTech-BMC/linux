@@ -766,6 +766,8 @@ static int aspeed_pcie_init_irq_domain(struct aspeed_pcie *pcie)
 		goto err;
 	}
 
+	irq_domain_update_bus_token(pcie->intx_domain, DOMAIN_BUS_WIRED);
+
 	writel(0, pcie->reg + pcie->platform->reg_intx_en);
 	writel(~0, pcie->reg + pcie->platform->reg_intx_sts);
 
