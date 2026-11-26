@@ -54,6 +54,25 @@
 #endif
 	};
 
+	leds {
+		compatible = "gpio-leds";
+
+		identify {
+			default-state = "off";
+			gpios = <&sgpios 129 GPIO_ACTIVE_LOW>;
+		};
+
+		status_green {
+			default-state = "off";
+			gpios = <&sgpios 131 GPIO_ACTIVE_LOW>;
+		};
+
+		status_amber {
+			default-state = "off";
+			gpios = <&sgpios 133 GPIO_ACTIVE_LOW>;
+		};
+	};
+
 	iio-hwmon {
 		compatible = "iio-hwmon";
 		io-channels = <&adc0 7>, <&adc1 7>;
@@ -386,12 +405,12 @@
 };
 
 &ltpi1 {
-	/* Do not tunnel I2C10 to the HPM */
-	i2c-tunneling = <0x2f>;
+	/* Do not tunnel i2c6, i2c7 or i2c10 to the HPM */
+	i2c-tunneling = <0x2c>;
 	status = "okay";
 };
 
-/* The LTPI GPIO table is defined in Chapter 6 of the AST2700 LTPI Design Guide v10.pdf. */
+/* The LTPI GPIO table is defined in Chapter 6 of the AST2700 LTPI Design Guide v20.pdf. */
 /* line 0:BMC_GPI0(LTPI0_INL16), 1:BMC_GPO0(LTPI0_ONL16), 2:BMC_GPI1(LTPI0_INL17), 3:BMC_GPO1(LTPI0_ONL17), etc... */
 /* BMC_GPI[63:0]   = LTPI0_INL[79:16], BMC_GPO[63:0]   = LTPI0_ONL[79:16] */
 /* BMC_GPI[71:64]  = LTPI0_ILL[11:4],  BMC_GPO[71:64]  = LTPI0_OLL[11:4] */
@@ -401,12 +420,12 @@
 	gpio-line-names =
 		/*00-07*/ "","","","","","","","",
 		/*08-15*/ "","","","","","","","",
-		/*16-23*/ "","FM_CPU_FBRK_DEBUG_N","","FM_BMC_TRUST_N","","FM_RST_BTN_OUT_CPU0_PLD_N_OE","","FM_PWR_BTN_OUT_CPU0_N",
+		/*16-23*/ "","FM_CPU_FBRK_DEBUG_N","","","","FM_RST_BTN_OUT_CPU0_PLD_N_OE","","FM_PWR_BTN_OUT_CPU0_N",
 		/*24-31*/ "","FM_BMC_ONCTL_N","","","","","","",
 		/*32-39*/ "","BIOS_POST_CODE_LED_0","","BIOS_POST_CODE_LED_1","","BIOS_POST_CODE_LED_2","","BIOS_POST_CODE_LED_3",
 		/*40-47*/ "FP_ID_BTN_N","BIOS_POST_CODE_LED_4","FP_RST_BTN_N","BIOS_POST_CODE_LED_5","","BIOS_POST_CODE_LED_6","","BIOS_POST_CODE_LED_7",
-		/*48-55*/ "","A_P3V_BAT_SCALED_EN","","FM_TPM_EN_PULSE","","FM_SKT0_FAULT_LED","","FM_SKT1_FAULT_LED",
-		/*56-63*/ "","","","","","RST_BMC_SMB_PCIE_MUX_N","","SURPRISE_RESET",
+		/*48-55*/ "","A_P3V_BAT_SCALED_EN","","","","","","",
+		/*56-63*/ "","","","","","","","SURPRISE_RESET",
 		/*64-71*/ "PWRGD_S0_PWROK_CPU0","","","","","","","",
 		/*72-79*/ "","","","","","","","",
 		/*80-87*/ "","","","","","","","",
@@ -428,41 +447,11 @@
 		/*208-215*/ "","","","","","","","",
 		/*216-223*/ "","","","","","","","";
 
-	gpio_17 {
-		gpio-hog;
-		gpios = <17 GPIO_ACTIVE_HIGH>;
-		output-high;
-		line-name = "FM_CPU_FBRK_DEBUG_N";
-	};
-	gpio_19 {
-		gpio-hog;
-		gpios = <19 GPIO_ACTIVE_HIGH>;
-		output-high;
-		line-name = "FM_BMC_TRUST_N";
-	};
 	gpio_25 {
 		gpio-hog;
 		gpios = <25 GPIO_ACTIVE_HIGH>;
 		output-low;
 		line-name = "FM_BMC_ONCTL_N";
-	};
-	gpio_53 {
-		gpio-hog;
-		gpios = <53 GPIO_ACTIVE_HIGH>;
-		output-high;
-		line-name = "FM_SKT0_FAULT_LED";
-	};
-	gpio_61 {
-		gpio-hog;
-		gpios = <61 GPIO_ACTIVE_HIGH>;
-		output-high;
-		line-name = "RST_BMC_SMB_PCIE_MUX_N";
-	};
-	gpio_63 {
-		gpio-hog;
-		gpios = <63 GPIO_ACTIVE_HIGH>;
-		output-low;
-		line-name = "SURPRISE_RESET";
 	};
 };
 
@@ -540,10 +529,10 @@
 };
 
 /* AST2700 A1 support SGPIO slave to 72*2 pins. */
-/* The SGPIO slave table is defined in Chapter 7 of the AST2700 LTPI Design Guide v10.pdf. */
+/* The SGPIO slave table is defined in Chapter 7 of the AST2700 LTPI Design Guide v20.pdf. */
 /* line 0:BMC_SGPI0(SCM_GPI0), 1:BMC_SGPO0(SCM_GPO0), 2:BMC_SGPI1(SCM_GPI1), 3:BMC_SGPO1(SCM_GPO1), etc... */
 /* line 32:BMC_SGPI16(LTPI0_INL80), 33:BMC_SGPO16(LTPI0_ONL80), 34:LTPI0_INL81, 35:LTPI0_ONL81, etc... */
-/* BMC_SGPI[15:0] = SCM_GPI0[15:0], BMC_SGPO[15:0] = BMC_SGPO0[15:0] */
+/* BMC_SGPI[15:0] = SCM_GPI0[15:0], BMC_SGPO[15:0] = SCM_GPO0[15:0] */
 /* BMC_SGPI[23:16] = LTPI0_INL[87:80], BMC_SGPO[23:16] = LTPI0_ONL[87:80] */
 /* BMC_SGPI[31:24] = LTPI1_INL[87:80], BMC_SGPO[31:24] = LTPI1_ONL[87:80] */
 /* BMC_SGPI[47:32] = LTPI0_INL[15:0],  BMC_SGPO[47:32] = LTPI0_ONL[15:0] */
@@ -551,6 +540,7 @@
 /* BMC_SGPI[71:64] = SREG_GPO[7:0],    BMC_SGPO[71:64] = SREG_GPI[7:0] */
 /* The designe guide only define SCM_GPO9(FP_PWR_BTN_PFR_N) for PFR output pin. */
 /* We use AST2700 SGPIOS line 18 (FP_PWR_BTN_PFR_N_BMC_IN) for x86-power-control power button input. */
+/* BMC_SGPO64-66 connect to AST1060 SGPI64-66 for ID, green and amber LEDs. */
 &sgpios {
 	status = "okay";
 	gpio-line-names =
@@ -570,7 +560,7 @@
 		/*104-111*/ "","","","","","","","",
 		/*112-119*/ "","","","","","","","",
 		/*120-127*/ "","","","","","","","",
-		/*128-135*/ "","","","","","","","",
+		/*128-135*/ "","FP_ID_LED_BMC_N","","FP_LED_STATUS_GREEN_BMC_N","","FP_LED_STATUS_AMBER_BMC_N","","",
 		/*136-143*/ "","","","","","","","";
 };
 
@@ -912,6 +902,16 @@
 /* Enable i2c5 pinctrl for testing on board LM75. */
 &i2c5 {
 	/* SMB_TMP_BMC */
+	status = "okay";
+};
+
+&i2c6 {
+	/* SMB_CHASS_BMC */
+	status = "okay";
+};
+
+&i2c7 {
+	/* SMB_PMBUS_BMC */
 	status = "okay";
 };
 

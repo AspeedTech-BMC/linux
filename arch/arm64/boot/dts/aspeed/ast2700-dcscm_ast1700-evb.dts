@@ -8,6 +8,8 @@
 / {
 	model = "AST2700-DCSCM_AST1700-EVB";
 
+	/delete-node/ leds;
+
 	ltpi_fan0: ltpi-pwm-fan0 {
 		compatible = "pwm-fan";
 		pwms = <&ltpi0_pwm_tach 0 40000 0>;   /* Target freq:25 kHz */
@@ -233,12 +235,7 @@
 
 &ltpi0_gpio {
 	/delete-property/ gpio-line-names;
-	/delete-node/ gpio_17;
-	/delete-node/ gpio_19;
 	/delete-node/ gpio_25;
-	/delete-node/ gpio_53;
-	/delete-node/ gpio_61;
-	/delete-node/ gpio_63;
 };
 
 &ltpi0_adc0 {
