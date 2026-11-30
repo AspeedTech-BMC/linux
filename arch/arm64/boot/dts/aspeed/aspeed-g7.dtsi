@@ -698,11 +698,6 @@
 			#clock-cells = <1>;
 			#reset-cells = <1>;
 
-			silicon-id@0 {
-				compatible = "aspeed,ast2700-silicon-id", "aspeed,silicon-id";
-				reg = <0x0 0x4>;
-			};
-
 			scu_ic0: interrupt-controller@1D0 {
 				compatible = "aspeed,ast2700-scu-ic0";
 				reg = <0x1d0 0xc>;
@@ -1523,6 +1518,11 @@
 					  <&syscon1 SCU1_CLK_RGMII>,
 					  <&syscon1 SCU1_CLK_RMII>;
 			assigned-clock-rates = <200000000>, <125000000>, <50000000>;
+
+			silicon-id@0 {
+				compatible = "aspeed,ast2700-silicon-id", "aspeed,silicon-id";
+				reg = <0x0 0x4>;
+			};
 
 			scu_ic2: interrupt-controller@100 {
 				compatible = "aspeed,ast2700-scu-ic2";
