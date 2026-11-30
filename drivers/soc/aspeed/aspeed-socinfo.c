@@ -31,6 +31,10 @@ static struct {
 	{ "AST2750", 0x06000003 },
 	{ "AST2700", 0x06000103 },
 	{ "AST2720", 0x06000203 },
+	/* AST2705 */
+	{ "AST2755", 0x06000005 },
+	{ "AST2705", 0x06000105 },
+	{ "AST2725", 0x06000205 },
 };
 
 static const char *siliconid_to_name(u32 siliconid)
