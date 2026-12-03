@@ -507,12 +507,14 @@ static int otp_read_data(struct aspeed_otp *ctx, u32 offset, u32 *data)
 }
 
 /*
- * Reads a word raw (ECC off), regardless of this offset's region ECC
- * policy, and reports OTP_DBG01[5:0] alongside the data - used by
- * userspace's "otp reprog_ecc" to tell whether a region was already
- * programmed with ECC parity.
+ * Raw read that bypasses ECC decode/correction, used when a caller needs the
+ * actual stored bits regardless of whether they're currently ECC-consistent.
+ * otp_read_data() would apply ECC decode whenever the region has ECC active
+ * and fail outright (uncorrectable ECC error) on a word that was burned
+ * before ECC was turned on for it - exactly the word a caller comparing
+ * against a pending program value needs to be able to read back.
  */
-static int otp_read_ecc_code(struct aspeed_otp *ctx, u32 offset, u32 *data, u32 *ecc_code)
+static int otp_read_data_raw(struct aspeed_otp *ctx, u32 offset, u32 *data)
 {
 	struct device *dev = ctx->dev;
 	int ret;
@@ -524,10 +526,25 @@ static int otp_read_ecc_code(struct aspeed_otp *ctx, u32 offset, u32 *data, u32 
 
 	writel(OTP_CMD_READ, ctx->base + OTP_CMD);
 	ret = wait_complete(dev);
-	if (!ret) {
-		*data = readl(ctx->base + OTP_RDATA);
+	if (!ret)
+		data[0] = readl(ctx->base + OTP_RDATA);
+
+	return ret;
+}
+
+/*
+ * Reads a word raw (ECC off), regardless of this offset's region ECC
+ * policy, and reports OTP_DBG01[5:0] alongside the data - used by
+ * userspace's "otp reprog_ecc" to tell whether a region was already
+ * programmed with ECC parity.
+ */
+static int otp_read_ecc_code(struct aspeed_otp *ctx, u32 offset, u32 *data, u32 *ecc_code)
+{
+	int ret;
+
+	ret = otp_read_data_raw(ctx, offset, data);
+	if (!ret)
 		*ecc_code = readl(ctx->base + OTP_DBG01) & GENMASK(5, 0);
-	}
 
 	return ret;
 }
@@ -645,6 +662,18 @@ static int aspeed_otp_write(struct aspeed_otp *ctx, int offset,
 
 	otp_unlock(dev);
 
+	/* size==0 would still burn stale OTP_WDATA_0..3 left from a prior call */
+	if (size == 0)
+		return -EINVAL;
+
+	if (size == 1) {
+		u32 wval = gran == 32 ? ((const u32 *)buf)[0] : ((const u16 *)buf)[0];
+
+		/* A value of 0 sets no bits (OTP only burns 0->1) and may have side effects */
+		if (wval == 0)
+			return 0;
+	}
+
 	if (gran == 32) {
 		const u32 *data = buf;
 
@@ -655,10 +684,39 @@ static int aspeed_otp_write(struct aspeed_otp *ctx, int offset,
 	} else {
 		const u16 *data = buf;
 
-		if (size == 1)
+		if (size == 1) {
+			/*
+			 * Only matters for ECC regions: programming over a mismatched
+			 * existing value ORs stale bits into the stored word and leaves
+			 * its ECC code inconsistent, which surfaces later as an
+			 * uncorrectable ECC error on read.
+			 *
+			 * Reads raw (bypassing ECC decode) rather than via
+			 * otp_read_data(): a word burned before ECC was turned on for
+			 * this region has no valid ECC code yet, so an ECC-decoded
+			 * read would fail outright here and block a legitimate
+			 * catch-up burn before the mismatch check even runs.
+			 */
+			if (otp_region_ecc_active(ctx, offset)) {
+				u32 rdata;
+
+				ret = otp_read_data_raw(ctx, offset, &rdata);
+				if (ret)
+					return ret;
+
+				if ((u16)rdata != 0 && (u16)rdata != data[0]) {
+					dev_warn(ctx->dev, "0x%x holds 0x%x, prog 0x%x would corrupt ECC\n",
+						 offset, (u16)rdata, data[0]);
+					return -EEXIST;
+				}
+			}
+
 			ret = otp_prog_data(ctx, offset, data[0]);
-		else
+		} else if (size % 2 != 0) {
+			ret = -EINVAL;
+		} else {
 			ret = otp_prog_multi_data(ctx, offset, (u32 *)data, size / 2);
+		}
 	}
 
 	if (ret)
