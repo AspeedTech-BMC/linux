@@ -3124,9 +3124,9 @@ static int ast2600_i2c_probe(struct platform_device *pdev)
 		i2c_bus->alert_enable = false;
 	}
 
-	dev_info(dev, "%s [%d]: adapter [%d KHz] mode [%d] version [%d]\n",
-		 dev->of_node->name, i2c_bus->adap.nr, i2c_bus->timing_info.bus_freq_hz / 1000,
-		 i2c_bus->mode, i2c_bus->version);
+	dev_dbg(dev, "%s [%d]: adapter [%d KHz] mode [%d] version [%d]\n",
+		dev->of_node->name, i2c_bus->adap.nr, i2c_bus->timing_info.bus_freq_hz / 1000,
+		i2c_bus->mode, i2c_bus->version);
 
 	return 0;
 
